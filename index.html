@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Ragdoll Playground | Gemini</title>
+    
+    <style>
+        :root {
+            --bg-green: #68d98d;
+            --accent-yellow: #d9d264;
+            --accent-blue: #30d7e6;
+            --black: #131314;
+        }
+
+        body { 
+            margin: 0; padding: 0; background: var(--black); 
+            overflow: hidden; font-family: 'Segoe UI', sans-serif;
+        }
+
+        #unity-container { width: 100vw; height: 100vh; display: none; }
+        #unity-canvas { width: 100%; height: 100%; background: #231f20; }
+
+        #loadingBlock {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(-45deg, #68d98d, #30d7e6);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 999;
+        }
+
+        .loader-title { color: white; font-size: 2.5rem; font-weight: 900; text-transform: uppercase; margin-bottom: 20px; text-shadow: 3px 3px 0px var(--black); }
+        .progressbar-container { width: 300px; height: 25px; background: white; border: 4px solid var(--black); border-radius: 50px; overflow: hidden; box-shadow: 5px 5px 0px rgba(0,0,0,0.2); }
+        #progress_fill { height: 100%; width: 0%; background: var(--accent-yellow); transition: width 0.3s ease; }
+        .status-text { margin-top: 15px; color: white; font-weight: 700; letter-spacing: 1px; }
+    </style>
+</head>
+
+<body>
+    <div id="loadingBlock">
+        <div class="loader-title">Gemini Gaming</div>
+        <div class="progressbar-container">
+            <div id="progress_fill"></div>
+        </div>
+        <div class="status-text" id="status_info">INITIALIZING...</div>
+    </div>
+
+    <div id="unity-container">
+        <canvas id="unity-canvas"></canvas> 
+    </div>
+
+    <script src="/uv/uv.config.js"></script>
+    <script>
+        // CORE GAME ASSETS
+        const rawBase = "https://play.1games.io/game/ragdoll-playground/25041512/Build/";
+        
+        // Function to wrap links in the UV proxy if possible
+        function getProxyUrl(url) {
+            if (typeof __uv$config !== 'undefined') {
+                return window.location.origin + __uv$config.prefix + __uv$config.encodeUrl(url);
+            }
+            return url; // Fallback to raw if proxy not found
+        }
+
+        const loaderUrl = getProxyUrl(rawBase + "ragdoll-playground-v25041512.loader.js");
+        const config = {
+            dataUrl: getProxyUrl(rawBase + "ragdoll-playground-v25041512.data.unityweb"),
+            frameworkUrl: getProxyUrl(rawBase + "ragdoll-playground-v25041512.framework.js.unityweb"),
+            codeUrl: getProxyUrl(rawBase + "ragdoll-playground-v25041512.wasm.unityweb"),
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "Gemini Games",
+            productName: "Ragdoll Playground",
+            productVersion: "25041512",
+        };
+
+        const canvas = document.querySelector("#unity-canvas");
+        const loadingBlock = document.querySelector("#loadingBlock");
+        const progressFill = document.querySelector("#progress_fill");
+        const statusText = document.querySelector("#status_info");
+        const container = document.querySelector("#unity-container");
+
+        const script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = () => {
+            createUnityInstance(canvas, config, (progress) => {
+                progressFill.style.width = (100 * progress) + "%";
+                statusText.innerText = "LOADING: " + Math.round(progress * 100) + "%";
+            }).then((unityInstance) => {
+                loadingBlock.style.display = "none";
+                container.style.display = "block";
+            }).catch((message) => {
+                statusText.innerText = "ERROR: ACCESS BLOCKED";
+                console.error(message);
+            });
+        };
+        document.body.appendChild(script);
+    </script>
+</body>
+</html>
